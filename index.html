@@ -1,0 +1,312 @@
+
+<h2 class="sr-only">Call Centre HR Interview Simulator — speak your answers and get AI feedback on your communication skills</h2>
+
+<div style="padding: 1.5rem 0; max-width: 680px;">
+
+<div style="display:flex; align-items:center; gap:14px; margin-bottom:1.5rem;">
+  <div style="width:48px;height:48px;border-radius:50%;background:var(--color-background-info);display:flex;align-items:center;justify-content:center;">
+    <i class="ti ti-headset" style="font-size:22px;color:var(--color-text-info);" aria-hidden="true"></i>
+  </div>
+  <div>
+    <p style="font-weight:500;font-size:16px;margin:0;color:var(--color-text-primary);">Sarah Khan — HR Manager</p>
+    <p style="font-size:13px;color:var(--color-text-secondary);margin:0;">CallBridge Solutions · Interview in progress</p>
+  </div>
+  <div id="session-badge" style="margin-left:auto;background:var(--color-background-success);color:var(--color-text-success);font-size:12px;padding:4px 10px;border-radius:var(--border-radius-md);">Q <span id="q-num">1</span> / 8</div>
+</div>
+
+<div id="question-card" style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem 1.5rem;margin-bottom:1rem;">
+  <p style="font-size:13px;color:var(--color-text-secondary);margin:0 0 8px;">Question <span id="q-label">1</span></p>
+  <p id="question-text" style="font-size:15px;color:var(--color-text-primary);margin:0;line-height:1.6;">Tell me about yourself and why you want to work in a call centre environment.</p>
+</div>
+
+<div id="transcript-area" style="display:none;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;min-height:80px;">
+  <p style="font-size:12px;color:var(--color-text-secondary);margin:0 0 6px;">Your answer (transcribed)</p>
+  <p id="transcript-text" style="font-size:14px;color:var(--color-text-primary);margin:0;line-height:1.6;font-style:italic;"></p>
+</div>
+
+<div id="feedback-area" style="display:none;border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);">
+  <p style="font-size:12px;color:var(--color-text-secondary);margin:0 0 8px;"><i class="ti ti-report-analytics" aria-hidden="true" style="vertical-align:-2px;margin-right:4px;"></i>Feedback</p>
+  <div id="scores-row" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"></div>
+  <p id="feedback-text" style="font-size:14px;color:var(--color-text-primary);margin:0;line-height:1.7;"></p>
+</div>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+  <button id="mic-btn" onclick="toggleMic()" style="display:flex;align-items:center;gap:8px;padding:10px 20px;font-size:14px;cursor:pointer;">
+    <i class="ti ti-microphone" id="mic-icon" aria-hidden="true"></i>
+    <span id="mic-label">Start speaking</span>
+  </button>
+  <button id="submit-btn" onclick="submitAnswer()" style="display:none;align-items:center;gap:8px;padding:10px 20px;font-size:14px;cursor:pointer;">
+    <i class="ti ti-send" aria-hidden="true"></i> Submit answer
+  </button>
+  <button id="next-btn" onclick="nextQuestion()" style="display:none;align-items:center;gap:8px;padding:10px 20px;font-size:14px;cursor:pointer;">
+    Next question <i class="ti ti-arrow-right" aria-hidden="true"></i>
+  </button>
+  <button id="retry-btn" onclick="retryQuestion()" style="display:none;font-size:13px;color:var(--color-text-secondary);cursor:pointer;background:none;border:none;padding:8px;">
+    <i class="ti ti-refresh" aria-hidden="true" style="vertical-align:-2px;"></i> Try again
+  </button>
+</div>
+
+<div id="listening-indicator" style="display:none;align-items:center;gap:8px;margin-top:10px;">
+  <div id="pulse" style="width:10px;height:10px;border-radius:50%;background:#e24b4a;"></div>
+  <span style="font-size:13px;color:var(--color-text-secondary);">Listening… speak clearly</span>
+</div>
+
+<div id="loading-indicator" style="display:none;align-items:center;gap:8px;margin-top:10px;">
+  <i class="ti ti-loader-2" style="font-size:16px;color:var(--color-text-secondary);animation:spin 1s linear infinite;"></i>
+  <span style="font-size:13px;color:var(--color-text-secondary);">Analysing your answer…</span>
+</div>
+
+<div id="summary-section" style="display:none;"></div>
+
+<div id="no-speech-msg" style="display:none;margin-top:10px;">
+  <p style="font-size:13px;color:var(--color-text-danger);margin:0;"><i class="ti ti-alert-circle" aria-hidden="true" style="vertical-align:-2px;margin-right:4px;"></i>No speech detected. Please try again or type your answer below.</p>
+  <textarea id="manual-input" placeholder="Type your answer here…" style="width:100%;margin-top:8px;padding:10px;font-size:14px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);min-height:80px;background:var(--color-background-primary);color:var(--color-text-primary);resize:vertical;box-sizing:border-box;"></textarea>
+  <button onclick="submitManual()" style="margin-top:6px;font-size:13px;cursor:pointer;padding:8px 16px;">Submit typed answer</button>
+</div>
+
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+#pulse { animation: pulse 1s ease-in-out infinite; }
+</style>
+
+<script>
+const questions = [
+  "Tell me about yourself and why you want to work in a call centre environment.",
+  "How would you handle an angry or frustrated customer who is shouting at you on the phone?",
+  "Describe a time when you had to multitask. How did you manage your time and priorities?",
+  "What does excellent customer service mean to you?",
+  "If you cannot resolve a customer's issue, what steps do you take?",
+  "How do you stay motivated when doing repetitive tasks for long hours?",
+  "A customer calls and wants to cancel their service. How would you handle that call?",
+  "Where do you see yourself in 2 years, and how does this call centre role fit into your goals?"
+];
+
+const scoreLabels = ["Clarity", "Confidence", "Relevance", "Communication"];
+let currentQ = 0;
+let recognition = null;
+let isListening = false;
+let currentTranscript = "";
+let sessionScores = [];
+
+function updateUI() {
+  document.getElementById("q-num").textContent = currentQ + 1;
+  document.getElementById("q-label").textContent = currentQ + 1;
+  document.getElementById("question-text").textContent = questions[currentQ];
+  document.getElementById("transcript-area").style.display = "none";
+  document.getElementById("feedback-area").style.display = "none";
+  document.getElementById("no-speech-msg").style.display = "none";
+  document.getElementById("submit-btn").style.display = "none";
+  document.getElementById("next-btn").style.display = "none";
+  document.getElementById("retry-btn").style.display = "none";
+  document.getElementById("mic-btn").style.display = "flex";
+  document.getElementById("mic-label").textContent = "Start speaking";
+  document.getElementById("mic-icon").className = "ti ti-microphone";
+  currentTranscript = "";
+  if(document.getElementById("manual-input")) document.getElementById("manual-input").value = "";
+}
+
+function toggleMic() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    document.getElementById("no-speech-msg").style.display = "block";
+    return;
+  }
+  if (isListening) {
+    stopListening();
+  } else {
+    startListening();
+  }
+}
+
+function startListening() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = "en-US";
+  currentTranscript = "";
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById("mic-label").textContent = "Stop recording";
+    document.getElementById("mic-icon").className = "ti ti-microphone-off";
+    document.getElementById("listening-indicator").style.display = "flex";
+    document.getElementById("transcript-area").style.display = "block";
+    document.getElementById("transcript-text").textContent = "Listening…";
+    document.getElementById("no-speech-msg").style.display = "none";
+  };
+
+  recognition.onresult = (e) => {
+    let interim = "";
+    let final = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t + " ";
+      else interim += t;
+    }
+    currentTranscript += final;
+    document.getElementById("transcript-text").textContent = (currentTranscript + interim) || "Listening…";
+    if (currentTranscript.trim().length > 5) {
+      document.getElementById("submit-btn").style.display = "flex";
+    }
+  };
+
+  recognition.onerror = (e) => {
+    stopListening();
+    if (e.error === "no-speech" || e.error === "audio-capture") {
+      document.getElementById("no-speech-msg").style.display = "block";
+    }
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    document.getElementById("mic-label").textContent = "Start speaking";
+    document.getElementById("mic-icon").className = "ti ti-microphone";
+    document.getElementById("listening-indicator").style.display = "none";
+    if (currentTranscript.trim().length > 5) {
+      document.getElementById("submit-btn").style.display = "flex";
+    } else if (!currentTranscript.trim()) {
+      document.getElementById("no-speech-msg").style.display = "block";
+    }
+  };
+
+  recognition.start();
+}
+
+function stopListening() {
+  if (recognition) { try { recognition.stop(); } catch(e){} }
+  isListening = false;
+}
+
+function submitManual() {
+  const t = document.getElementById("manual-input").value.trim();
+  if (!t) return;
+  currentTranscript = t;
+  document.getElementById("transcript-text").textContent = t;
+  document.getElementById("transcript-area").style.display = "block";
+  document.getElementById("no-speech-msg").style.display = "none";
+  submitAnswer();
+}
+
+async function submitAnswer() {
+  if (!currentTranscript.trim()) return;
+  stopListening();
+  document.getElementById("submit-btn").style.display = "none";
+  document.getElementById("mic-btn").style.display = "none";
+  document.getElementById("loading-indicator").style.display = "flex";
+
+  const prompt = `You are Sarah Khan, an HR manager at CallBridge Solutions interviewing a candidate for a call centre agent position.
+
+The interview question was: "${questions[currentQ]}"
+
+The candidate answered: "${currentTranscript}"
+
+Evaluate the candidate's spoken answer on these 4 criteria. Respond ONLY with a JSON object, no markdown, no preamble:
+{
+  "scores": {
+    "Clarity": <number 1-10>,
+    "Confidence": <number 1-10>,
+    "Relevance": <number 1-10>,
+    "Communication": <number 1-10>
+  },
+  "feedback": "<2-3 sentences of constructive HR feedback mentioning strengths and one area to improve. Be specific to call centre skills.>"
+}`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content.map(b => b.text || "").join("").replace(/```json|```/g,"").trim();
+    const parsed = JSON.parse(raw);
+    showFeedback(parsed);
+    sessionScores.push({ q: currentQ, scores: parsed.scores });
+  } catch(e) {
+    document.getElementById("loading-indicator").style.display = "none";
+    document.getElementById("feedback-text").textContent = "Could not evaluate. Please try again.";
+    document.getElementById("feedback-area").style.display = "block";
+    document.getElementById("retry-btn").style.display = "inline-block";
+  }
+}
+
+function showFeedback(parsed) {
+  document.getElementById("loading-indicator").style.display = "none";
+  const scoresRow = document.getElementById("scores-row");
+  scoresRow.innerHTML = "";
+  const colors = ["--color-background-info","--color-background-success","--color-background-warning","--color-background-secondary"];
+  const textColors = ["--color-text-info","--color-text-success","--color-text-warning","--color-text-secondary"];
+  scoreLabels.forEach((label, i) => {
+    const val = parsed.scores[label] || "?";
+    const pill = document.createElement("div");
+    pill.style.cssText = `background:var(${colors[i]});color:var(${textColors[i]});font-size:12px;padding:4px 12px;border-radius:var(--border-radius-md);display:flex;align-items:center;gap:6px;`;
+    pill.innerHTML = `<span>${label}</span><span style="font-weight:500;font-size:14px;">${val}/10</span>`;
+    scoresRow.appendChild(pill);
+  });
+  document.getElementById("feedback-text").textContent = parsed.feedback;
+  document.getElementById("feedback-area").style.display = "block";
+  document.getElementById("retry-btn").style.display = "inline-block";
+
+  if (currentQ < questions.length - 1) {
+    document.getElementById("next-btn").style.display = "flex";
+  } else {
+    showSummary();
+  }
+}
+
+function retryQuestion() {
+  document.getElementById("feedback-area").style.display = "none";
+  document.getElementById("transcript-area").style.display = "none";
+  document.getElementById("no-speech-msg").style.display = "none";
+  document.getElementById("next-btn").style.display = "none";
+  document.getElementById("retry-btn").style.display = "none";
+  document.getElementById("mic-btn").style.display = "flex";
+  document.getElementById("submit-btn").style.display = "none";
+  currentTranscript = "";
+}
+
+function nextQuestion() {
+  currentQ++;
+  updateUI();
+}
+
+function showSummary() {
+  const allScores = { Clarity:0, Confidence:0, Relevance:0, Communication:0 };
+  sessionScores.forEach(s => {
+    scoreLabels.forEach(l => allScores[l] += (s.scores[l]||0));
+  });
+  const n = sessionScores.length || 1;
+  const avg = scoreLabels.map(l => ({ label: l, val: Math.round(allScores[l]/n) }));
+  const overall = Math.round(avg.reduce((a,b)=>a+b.val,0)/4);
+
+  const sec = document.getElementById("summary-section");
+  sec.style.display = "block";
+  sec.innerHTML = `
+    <div style="margin-top:1.5rem;border-top:0.5px solid var(--color-border-tertiary);padding-top:1.5rem;">
+      <p style="font-weight:500;font-size:15px;margin:0 0 12px;color:var(--color-text-primary);"><i class="ti ti-award" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"></i>Interview complete — overall score: ${overall}/10</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        ${avg.map(s=>`<div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 14px;text-align:center;min-width:80px;"><p style="font-size:11px;color:var(--color-text-secondary);margin:0 0 4px;">${s.label}</p><p style="font-size:20px;font-weight:500;margin:0;color:var(--color-text-primary);">${s.val}</p></div>`).join("")}
+      </div>
+      <button onclick="restartInterview()" style="font-size:14px;cursor:pointer;padding:10px 20px;display:flex;align-items:center;gap:8px;">
+        <i class="ti ti-refresh" aria-hidden="true"></i> Start new interview
+      </button>
+    </div>`;
+}
+
+function restartInterview() {
+  currentQ = 0;
+  sessionScores = [];
+  document.getElementById("summary-section").style.display = "none";
+  document.getElementById("session-badge").style.display = "inline-block";
+  updateUI();
+}
+
+updateUI();
+</script>
